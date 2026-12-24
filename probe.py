@@ -19,10 +19,11 @@ def show(t,rx,n=2,w=700):
 
 
 
+def text(t):return re.sub(r"\s+"," ",re.sub(r"<[^>]+>"," ",re.sub(r"(?s)<(script|style).*?</\1>"," ",t)))
 h="https://www.woolworths.co.za"
-for n in ("country-road-trenery-witchery-politix-sale","brand","faceted-urls"):
+for n in ("country-road-trenery-witchery-politix-sale",):
     c,f,b=get("https://content.woolworthsstatic.co.za/sitemap/"+n+".xml");U=re.findall(r"<loc>([^<]+)",b);W=[k for k in U if re.search("(?i)witchery",k)];print("SM",n,c,len(U),U[:4],"witchery",len(W),W[:12])
-    for k in W[:2]:
+    for k in [z for z in W if z.endswith("/witchery") or "witchery/women/clothing/dresses" in z][:2]:
         t=page(h,k.replace(h,""));b=text(t);print("  KEYS",collections.Counter(re.findall(r'\\?"([A-Za-z_]*(?:[Pp]rice|[Ss]ave)[A-Za-z_]*)\\?"\s*:',t)).most_common(25),"prod links",len(set(re.findall(r'/prod/[^"\\ ]+',t))),list(set(re.findall(r'/prod/[^"\\ ]+',t)))[:3],"rands",re.findall(r"R\s?\d[\d ,.]+",b)[:12]);print("  TEXT",b[:300])
 for p in ("/cat/Women/_/N-rxp5fpZ1z12x0o",):
     t=page(h,p);b=text(t);print("  prod links",list(set(re.findall(r'/prod/[^"\\ ]+',t)))[:3],"rands",re.findall(r"R\s?\d[\d ,.]+",b)[:12])
