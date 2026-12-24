@@ -40,27 +40,10 @@ def one(x):
                 out.append(save(n,"i%d"%k,v.encode(),"inline svg"));k+=1
     return n,len(t),out
 
-Q={"Nike":["Logo NIKE.svg","Nike swoosh logo svg"],"ASICS":["Asics Logo","asics logo svg"],"Anta":["Anta Sports logo","ANTA logo svg"],"Crocs":["Crocs wordmark","Crocs logo svg"],"Ellesse":["Ellesse logo","ellesse svg"],"Falke":["Falke logo","FALKE KGaA"],"On":["On Running logo","On (company) logo","On Holding logo"],"Saucony":["Saucony logo","saucony svg"],"Umbro":["Umbro logo","umbro svg"],"Vans":["Vans logo svg","Vans-logo"],"JD Sports":["JD Sports logo","JD sports fashion logo"],"Hugo Boss":["Hugo Boss logo","BOSS logo svg Hugo"],"The Athlete's Foot":["Athlete's Foot logo"],"Tekkie Town":["Tekkie Town logo"],"Fila":["Fila logo svg"],"Timberland":["Timberland logo svg"]}
-D={"Poetry":"www.poetry.co.za","JD Sports":"www.jdsports.co.za","The Athlete's Foot":"theathletesfoot.co.za","Anta":"anta.com","Umbro":"umbro.com","Ellesse":"ellesse.com","Falke":"falke.com","Saucony":"saucony.com","Vans":"vans.com","On":"on.com","Crocs":"crocs.com","Hugo Boss":"hugoboss.com","Tekkie Town":"tekkietown.co.za","Studio 88":"studio-88.co.za"}
-for n,qs in Q.items():
-    k=0
-    for q in qs:
-        time.sleep(2)
-        b=get("https://commons.wikimedia.org/w/api.php?"+urllib.parse.urlencode({"action":"query","format":"json","generator":"search","gsrsearch":q,"gsrnamespace":6,"gsrlimit":8,"prop":"imageinfo","iiprop":"url","iiurlwidth":500}),UA)
-        try:P=sorted(json.loads(b)["query"]["pages"].values(),key=lambda p:p["index"])
-        except Exception: print(n,q,b[:150]);continue
-        for p in P:
-            if k<4 and re.search(r"(?i)\.(svg|png)$",p["title"]) and re.search("(?i)"+re.escape(n.split(" ")[0].replace("The","Athlete")),p["title"]):
-                time.sleep(1);i=p["imageinfo"][0];r=save(n,"w%d"%k,get(i.get("thumburl") or i["url"],UA),p["title"])
-                if r:print(n,r);k+=1
-for n,d in D.items():
-    r=save(n,"f",get("https://www.google.com/s2/favicons?domain="+d+"&sz=256"),d);print(n,r)
-for n,h in (("Poetry","https://www.poetry.co.za"),("JD Sports","https://www.jdsports.co.za"),("The Athlete's Foot","https://theathletesfoot.co.za"),("Tekkie Town","https://www.tekkietown.co.za"),("Hugo Boss","https://www.hugoboss.com/za/en/home")):
-    t=get(h).decode("utf8","replace");print(n,len(t),list(dict.fromkeys(re.findall(r'(?i)[^"\'\s(\\]*logo[^"\'\s)\\]*\.(?:svg|png|webp|jpg)[^"\'\s)\\]*',t)))[:14],[m[:200] for m in re.findall(r'<link[^>]*icon[^>]*>',t)][:5])
-    k=0
-    for m in re.finditer(r"<svg\b.*?</svg>",t,re.S):
-        vb=re.search(r'viewBox="[\d.\-]+ [\d.\-]+ ([\d.]+) ([\d.]+)"',m[0])
-        if vb and float(vb[1])>2.2*float(vb[2]) and len(m[0])>900 and k<4:
-            v=m[0]
-            if "xmlns=" not in v[:v.find(">")]: v=v.replace("<svg",'<svg xmlns="http://www.w3.org/2000/svg"',1)
-            save(n,"i%d"%k,v.encode(),"");k+=1
+
+for n,fs in {"ASICS":["Asics Logo.svg","ASICS logo.svg","Asics logo.svg"],"Saucony":["Saucony Logo.svg","Saucony logo.svg","Saucony-logo.svg"],"Ellesse":["Ellesse logo.svg","Ellesse Logo.svg","Ellesse-logo.svg"],"Umbro":["Umbro logo (current).svg","Umbro logo.svg"],"JD Sports":["JD Sports logo.svg","JD Sports Logo.svg"],"Poetry":["Poetry logo.svg"],"Hoka":["Hoka One One logo.svg"],"On":["On Running logo.svg","On-running-logo.svg"]}.items():
+    for k,f in enumerate(fs):
+        time.sleep(3);b=get("https://commons.wikimedia.org/wiki/Special:FilePath/"+urllib.parse.quote(f)+"?width=500",UA);print(n,f,len(b),save(n,"c%d"%k,b,f))
+print(save("ASICS","f",get("https://www.google.com/s2/favicons?domain=asics.com&sz=256"),""))
+t=get("https://www.poetry.co.za").decode("utf8","replace");print(re.findall(r'<img[^>]*>',t)[:4]);print([m[:300] for m in re.findall(r'(?s)<header.*?</header>',t)][:1]);print([u for u in re.findall(r'https?://[^"\\ ]+\.(?:svg|png|webp)[^"\\ ]*',t)][:10])
+for k,m in enumerate(list(re.finditer(r"<svg\b.*?</svg>",t,re.S))[:6]): print(k,len(m[0]),m[0][:120]);save("Poetry","i%d"%k,m[0].replace("<svg",'<svg xmlns="http://www.w3.org/2000/svg"',1).encode(),"")
