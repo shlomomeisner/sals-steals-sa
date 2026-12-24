@@ -16,12 +16,10 @@ def page(h,p):
 def show(t,rx,n=2,w=700):
     for m in list(re.finditer(rx,t))[:n]:print("   >>",re.sub(r"\s+"," ",t[max(0,m.start()-w):m.start()+w]))
 
-def text(t):return re.sub(r"\s+"," ",re.sub(r"<[^>]+>"," ",re.sub(r"(?s)<(script|style).*?</\1>"," ",t)))
-for h,want in (("https://www.capeunionmart.co.za",r"cloudburst|k-way.*jacket"),("https://www.poetry.co.za",r"dress|sandal")):
-    x=page(h,"/sitemap.xml");L=[u for u in re.findall(r"<loc>([^<]+)",x) if "/products/" in u];kw=[u for u in L if "k-way" in u];print("PRODUCTS",len(L),"k-way",len(kw),L[:3],re.findall(r"<lastmod>([^<]+)",x)[:2])
-    pick=[u for u in L if re.search(want,u)];pick=pick[:2]+pick[len(pick)//2:len(pick)//2+2]+pick[-1:]
-    for u in pick:
-        t=page(h,u[len(h):]);b=text(t);i=b.find(" R ");m=re.search(r"R\s?\d[\d ,]*(?:\.\d\d)?",b);print("   VISIBLE",b[max(0,m.start()-250):m.start()+350] if m else b[:300])
-        print("   PRICE KEYS",collections.Counter(re.findall(r'\\?"([A-Za-z_]*(?:[Pp]rice|[Pp]romo)[A-Za-z_]*)\\?"\s*:',t)).most_common(25))
-        for k in ("priceRanges","tieredPrices","productPromotions","listPrice","c_[a-zA-Z]*[Pp]rice"):show(t,k,1,300)
-        print("   LD",[y[:900] for y in re.findall(r'(?s)application/ld\+json[^>]*>(.*?)</script>',t)][:2])
+
+import json
+for h,ps in (("https://www.poetry.co.za",["/products/shelly-lace-dress/108761284-C01.html","/products/tanita-printed-maxi-dress/109136557-C99.html"]),("https://www.capeunionmart.co.za",["/products/k-way-womens-echo-ecotherm-puffer-jacket/108201310-C52.html","/products/k-way-mens-summit-welded-down-puffer-jacket/108151379-C01.html"])):
+    for p in ps:
+        t=page(h,p);chunks=re.findall(r'self\.__next_f\.push\(\[1,("(?:[^"\\]|\\.)*")\]\)',t);x="".join(json.loads(c) for c in chunks);print("   chunks",len(chunks),len(x))
+        print("   prices",collections.Counter(re.findall(r'"list_price":("?[\d.]+"?|null),.{0,200}?"sale_price":("?[\d.]+"?|null)',x)).most_common(6))
+        i=x.find('"list_price"');print("   FIRST",x[max(0,i-3500):i+1200]);j=x.find('"list_price"',i+20);print("   SECOND",x[max(0,j-1300):j+900])
