@@ -15,14 +15,13 @@ def page(h,p):
     time.sleep(4);c,f,t=get(h+p);print("--",p,c,f,len(t));return t
 def show(t,rx,n=2,w=700):
     for m in list(re.finditer(rx,t))[:n]:print("   >>",re.sub(r"\s+"," ",t[max(0,m.start()-w):m.start()+w]))
-for h in ("https://www.poetry.co.za","https://www.capeunionmart.co.za"):
-    print("=====",h);t=page(h,"/sitemap.xml");subs=re.findall(r"<loc>([^<]+)",t);print(len(subs),subs[:12]);cats=[] if subs and subs[0].endswith(".xml") else subs
-    for u in subs[:6]:
-        if u.endswith(".xml") and u.startswith(h):
-            x=page(h,u[len(h):]);L=re.findall(r"<loc>([^<]+)",x);o=[y for y in L if "/products/" not in y];print("   total",len(L),"not products",len(o),o[:12]);cats+=o
-    S=[c for c in cats if re.search(r"(?i)sale|promo|clearance|k-?way",c)];print("SALE-LIKE",S[:40])
-    home=page(h,"/");L=sorted(set(re.findall(r'href=\\?"(/[^"\\?#]*)',home)));print("home links",L[:70])
-    pick=[c[len(h):] for c in S if c.startswith(h)] or [x for x in L if re.search("(?i)sale|promo",x)]
-    for p in pick[:1]:
-        t=page(h,p);print("product urls",len(set(re.findall(r"/products/[^\"\\ ?<]+\.html",t))),collections.Counter(re.findall(r'\\?"([A-Za-z_]*[Pp]rice[A-Za-z_]*)\\?"',t)).most_common(20));show(t,r"/products/[^\"\\ ?<]+\.html",2,900);show(t,r"(?i)strikethrough|listPrice|salePrice|wasPrice",2,500)
-h="https://www.woolworths.co.za";print("=====",h);t=page(h,"/browse/quality-sale-specials");print("witchery",len(re.findall("(?i)witchery",t)),collections.Counter(re.findall(r'\\?"([A-Za-z_]*[Pp]rice[A-Za-z_]*)\\?"',t)).most_common(20));show(t,"(?i)witchery",2,400)
+
+def text(t):return re.sub(r"\s+"," ",re.sub(r"<[^>]+>"," ",re.sub(r"(?s)<(script|style).*?</\1>"," ",t)))
+for h,want in (("https://www.capeunionmart.co.za",r"cloudburst|k-way.*jacket"),("https://www.poetry.co.za",r"dress|sandal")):
+    x=page(h,"/sitemap.xml");L=[u for u in re.findall(r"<loc>([^<]+)",x) if "/products/" in u];kw=[u for u in L if "k-way" in u];print("PRODUCTS",len(L),"k-way",len(kw),L[:3],re.findall(r"<lastmod>([^<]+)",x)[:2])
+    pick=[u for u in L if re.search(want,u)];pick=pick[:2]+pick[len(pick)//2:len(pick)//2+2]+pick[-1:]
+    for u in pick:
+        t=page(h,u[len(h):]);b=text(t);i=b.find(" R ");m=re.search(r"R\s?\d[\d ,]*(?:\.\d\d)?",b);print("   VISIBLE",b[max(0,m.start()-250):m.start()+350] if m else b[:300])
+        print("   PRICE KEYS",collections.Counter(re.findall(r'\\?"([A-Za-z_]*(?:[Pp]rice|[Pp]romo)[A-Za-z_]*)\\?"\s*:',t)).most_common(25))
+        for k in ("priceRanges","tieredPrices","productPromotions","listPrice","c_[a-zA-Z]*[Pp]rice"):show(t,k,1,300)
+        print("   LD",[y[:900] for y in re.findall(r'(?s)application/ld\+json[^>]*>(.*?)</script>',t)][:2])
