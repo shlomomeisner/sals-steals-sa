@@ -39,17 +39,28 @@ def one(x):
                 if "xmlns=" not in v[:v.find(">")]: v=v.replace("<svg",'<svg xmlns="http://www.w3.org/2000/svg"',1)
                 out.append(save(n,"i%d"%k,v.encode(),"inline svg"));k+=1
     return n,len(t),out
-with ThreadPoolExecutor(8) as p: R=list(p.map(one,st))
-def wiki(n):
-    q={"On":"On running shoes logo","Hoka":"Hoka One One logo","Anta":"Anta Sports logo","Fila":"Fila logo","GANT":"Gant logo clothing","Diesel":"Diesel clothing logo","Falke":"Falke logo","Brooks":"Brooks Sports logo","Vans":"Vans shoes logo","Converse":"Converse shoes logo","PEP":"PEP stores logo"}.get(n,n+" logo")
-    u="https://commons.wikimedia.org/w/api.php?"+urllib.parse.urlencode({"action":"query","format":"json","generator":"search","gsrsearch":q+" filetype:drawing|bitmap","gsrnamespace":6,"gsrlimit":5,"prop":"imageinfo","iiprop":"url","iiurlwidth":500})
-    try: P=sorted(json.loads(get(u,UA))["query"]["pages"].values(),key=lambda p:p["index"])
-    except Exception as e: return n,0,[]
-    out=[]
-    for k,p in enumerate([p for p in P if re.search(r"(?i)logo|"+re.escape(n),p["title"])][:3]):
-        time.sleep(.5);i=p["imageinfo"][0];r=save(n,"w%d"%k,get(i.get("thumburl") or i["url"],UA),p["title"])
-        if r: out.append(r)
-    return n,1,out
-good=lambda r:any(x and not x[0].endswith("gif") for x in r[2])
-R+=[wiki(n) for n in ex+[r[0] for r in R if not good(r)]]
-for r in R: print(json.dumps(r))
+
+Q={"Nike":["Logo NIKE.svg","Nike swoosh logo svg"],"ASICS":["Asics Logo","asics logo svg"],"Anta":["Anta Sports logo","ANTA logo svg"],"Crocs":["Crocs wordmark","Crocs logo svg"],"Ellesse":["Ellesse logo","ellesse svg"],"Falke":["Falke logo","FALKE KGaA"],"On":["On Running logo","On (company) logo","On Holding logo"],"Saucony":["Saucony logo","saucony svg"],"Umbro":["Umbro logo","umbro svg"],"Vans":["Vans logo svg","Vans-logo"],"JD Sports":["JD Sports logo","JD sports fashion logo"],"Hugo Boss":["Hugo Boss logo","BOSS logo svg Hugo"],"The Athlete's Foot":["Athlete's Foot logo"],"Tekkie Town":["Tekkie Town logo"],"Fila":["Fila logo svg"],"Timberland":["Timberland logo svg"]}
+D={"Poetry":"www.poetry.co.za","JD Sports":"www.jdsports.co.za","The Athlete's Foot":"theathletesfoot.co.za","Anta":"anta.com","Umbro":"umbro.com","Ellesse":"ellesse.com","Falke":"falke.com","Saucony":"saucony.com","Vans":"vans.com","On":"on.com","Crocs":"crocs.com","Hugo Boss":"hugoboss.com","Tekkie Town":"tekkietown.co.za","Studio 88":"studio-88.co.za"}
+for n,qs in Q.items():
+    k=0
+    for q in qs:
+        time.sleep(2)
+        b=get("https://commons.wikimedia.org/w/api.php?"+urllib.parse.urlencode({"action":"query","format":"json","generator":"search","gsrsearch":q,"gsrnamespace":6,"gsrlimit":8,"prop":"imageinfo","iiprop":"url","iiurlwidth":500}),UA)
+        try:P=sorted(json.loads(b)["query"]["pages"].values(),key=lambda p:p["index"])
+        except Exception: print(n,q,b[:150]);continue
+        for p in P:
+            if k<4 and re.search(r"(?i)\.(svg|png)$",p["title"]) and re.search("(?i)"+re.escape(n.split(" ")[0].replace("The","Athlete")),p["title"]):
+                time.sleep(1);i=p["imageinfo"][0];r=save(n,"w%d"%k,get(i.get("thumburl") or i["url"],UA),p["title"])
+                if r:print(n,r);k+=1
+for n,d in D.items():
+    r=save(n,"f",get("https://www.google.com/s2/favicons?domain="+d+"&sz=256"),d);print(n,r)
+for n,h in (("Poetry","https://www.poetry.co.za"),("JD Sports","https://www.jdsports.co.za"),("The Athlete's Foot","https://theathletesfoot.co.za"),("Tekkie Town","https://www.tekkietown.co.za"),("Hugo Boss","https://www.hugoboss.com/za/en/home")):
+    t=get(h).decode("utf8","replace");print(n,len(t),list(dict.fromkeys(re.findall(r'(?i)[^"\'\s(\\]*logo[^"\'\s)\\]*\.(?:svg|png|webp|jpg)[^"\'\s)\\]*',t)))[:14],[m[:200] for m in re.findall(r'<link[^>]*icon[^>]*>',t)][:5])
+    k=0
+    for m in re.finditer(r"<svg\b.*?</svg>",t,re.S):
+        vb=re.search(r'viewBox="[\d.\-]+ [\d.\-]+ ([\d.]+) ([\d.]+)"',m[0])
+        if vb and float(vb[1])>2.2*float(vb[2]) and len(m[0])>900 and k<4:
+            v=m[0]
+            if "xmlns=" not in v[:v.find(">")]: v=v.replace("<svg",'<svg xmlns="http://www.w3.org/2000/svg"',1)
+            save(n,"i%d"%k,v.encode(),"");k+=1
