@@ -9,5 +9,5 @@ jobs:
       - uses: actions/checkout@v4
       - run: python3 probe.py > out.txt 2>&1 || true
       - run: |
-          mkdir o && mv out.txt o/ && cd o && git init -q -b probe-out && git add . && git -c user.name=x -c user.email=x@users.noreply.github.com commit -qm out
+          mkdir -p o && mv out.txt o/ && cd o && git init -q -b probe-out && git add . && git -c user.name=x -c user.email=x@users.noreply.github.com commit -qm out
           git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" probe-out
