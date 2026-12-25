@@ -1,0 +1,48 @@
+name: SA deal scanner
+# Each run scans every 10 minutes for about 50 minutes and queues the next run; the timer is the backup.
+# Deals go to the "data" branch, which always holds one commit (no growing history, no page rebuilds).
+on:
+  schedule:
+    - cron: "7,37 * * * *"
+  workflow_dispatch: {}
+  push:
+    branches: [main]      # new code or stores: scan with them as soon as the current run ends
+permissions:
+  contents: write
+  actions: write
+concurrency:
+  group: sa-scanner
+  cancel-in-progress: false
+jobs:
+  scan:
+    runs-on: ubuntu-latest
+    timeout-minutes: 62
+    steps:
+      - name: Queue the next run
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run scan.yml --repo "$GITHUB_REPOSITORY" --ref main || echo "could not queue; the timer is the backup"
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: for i in 1 2 3; do pip install -q cryptography && break; sleep 5; done
+      - name: Scan
+        env:
+          LOCK: ${{ secrets.LOCK }}
+          STATSPASS: ${{ secrets.STATSPASS }}
+        run: |
+          git config --global user.name "sa-scanner"
+          git config --global user.email "sa-scanner@users.noreply.github.com"
+          if git fetch -q --depth 1 origin data; then git worktree add -q -B data data FETCH_HEAD
+          else git worktree add -q --detach data && (cd data && git checkout -q --orphan data && git rm -rfq .); fi
+          end=$((SECONDS + 50 * 60))
+          while :; do
+            start=$SECONDS
+            if python scan.py run data data; then
+              (cd data && git add -A && tree=$(git write-tree) && c=$(git commit-tree "$tree" -m "deals $(date -u +%FT%H:%MZ)") \
+                && git reset -q --soft "$c" && git push -qf origin data) || echo "push failed, trying again next round"
+            else echo "scan failed, trying again next round"; fi
+            next=$((start + 600)); [ $next -ge $end ] && break
+            [ $SECONDS -lt $next ] && sleep $((next - SECONDS))
+          done
